@@ -15,7 +15,13 @@ npm run dev
 
 Open http://localhost:3000. With no `DATABASE_URL`, the app keeps its own Postgres in `./.data`, so there is nothing else to install.
 
-`npm test` runs the rules and all 40 sample requests against the chat. `npm run build` makes the production build.
+`npm test` runs the rules, all 40 sample requests against the rule-based reader, and the agent against a scripted stand-in model, so it needs no key. `npm run build` makes the production build.
+
+## Give Genie a model
+
+Copy `.env.example` to `.env.local` and set one of `GEMINI_API_KEY`, `GROQ_API_KEY` or `OPENROUTER_API_KEY`. On Vercel, add it under Settings, Environment Variables, then redeploy. The default Gemini model is `gemini-3.5-flash-lite`; `LLM_MODEL` changes it. `/api/health` shows which model is active.
+
+With no key, or when the model is down or out of quota, the rule-based reader answers instead.
 
 ## Connect an MCP client
 
@@ -66,12 +72,15 @@ Vercel's servers do not keep files, so production needs a real database. Create 
 | `lib/shop.ts` | Cart, preview, confirmation ids, orders and the delivery simulator |
 | `lib/search.ts` | Filters, ranking and "not available here" answers |
 | `lib/parse.ts` | Turns a typed message into a request (English and Hinglish) |
-| `lib/genie.ts` | Decides what to do with each request and streams the reply |
+| `lib/genie.ts` | Runs a chat turn: code handles yes, no and safety; the model gets the rest; rules are the backup |
+| `lib/agent.ts` | The model loop. It reaches the shop only through the MCP server |
+| `lib/llm.ts` | Calls Gemini, Groq or OpenRouter |
 | `lib/mcp.ts` | The eight MCP tools, built on the same rules and order logic |
 | `lib/catalog.ts` | Loads the menu and drops the restaurant descriptions, some of which contain prompt injections |
 
 ## Choices worth knowing
 
+- **The model cannot place an order.** It is not given `place_order` and never sees a confirmation id. Code places the order after a clear yes to the review on screen.
 - **ETA** is prep time plus travel at 25 km/h over 1.3 × straight-line distance, measured from the middle of the city's restaurants.
 - **No fees or taxes**, because the dataset has none.
 - **`is_open` decides** whether a restaurant takes orders. Listed hours are not enforced.
@@ -85,7 +94,8 @@ Vercel's servers do not keep files, so production needs a real database. Create 
 | Sign-up, login, profile | Done |
 | Search, cart, orders, simulator | Done |
 | Guardrails in code | Done |
-| Chat with previews and edits | Works with a rule-based reader. **No LLM yet** |
+| Chat with previews and edits | Done |
+| Genie agent with a model, over the MCP tools | Built and tested with a scripted stand-in. **Not yet run with a real model** |
 | Live tracking (G3), "my usual" (G2) | Done |
 | Voice input, Hinglish | Done. Voice needs a browser with speech recognition, such as Chrome |
 | MCP server at `/mcp` | Done. Tested with the official client on both protocol versions, and with MCP Inspector |
@@ -101,3 +111,4 @@ Vercel's servers do not keep files, so production needs a real database. Create 
 | 27 Dec 2026 | Claude | Wrote the first version of this app: screens, rules, order logic and tests |
 | 27 Dec 2026 | Claude | Wrote the MCP server, the eval token route and the live checker |
 | 27 Dec 2026 | Claude | Set up the Vercel deployment and Neon database, and added the health check |
+| 27 Dec 2026 | Claude | Wrote the model loop, the provider client and their tests |

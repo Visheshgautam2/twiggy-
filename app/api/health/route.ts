@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { llmConfig } from "@/lib/llm";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +10,7 @@ export async function GET() {
   }
   try {
     await (await db()).query("SELECT 1");
-    return Response.json({ ok: true, database: "connected" });
+    return Response.json({ ok: true, database: "connected", model: llmConfig()?.model ?? "none, using rules" });
   } catch (e) {
     console.error(e);
     const code = (e as { code?: string }).code ?? "unknown";

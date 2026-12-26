@@ -1,8 +1,10 @@
+import { agentTurn, newMeter, type Meter } from "./agent";
 import { rupees } from "./client";
 import { CUISINES, dishById, restaurants, restaurantById } from "./catalog";
 import { getProfile } from "./auth";
 import { db } from "./db";
 import { AppError } from "./errors";
+import { llmConfig, LlmError } from "./llm";
 import { parse, type Request } from "./parse";
 import { fit, search, toCard } from "./search";
 import * as shop from "./shop";
@@ -30,12 +32,12 @@ export async function forgetChat(userId: string) {
 }
 
 /** One chat turn. Yields pieces of the reply as they are ready, then the new cart and order. */
-export async function* turn(userId: string, text: string): AsyncGenerator<StreamEvent> {
+export async function* turn(userId: string, text: string, meter: Meter = newMeter()): AsyncGenerator<StreamEvent> {
   const { messages, memory } = await loadChat(userId);
   const said: Block[] = [];
   const next: Memory = { lastQuery: memory.lastQuery };
   try {
-    for await (const block of reply(userId, text, memory, next)) {
+    for await (const block of answer(userId, text, messages, memory, next, meter)) {
       said.push(block);
       yield block;
     }
@@ -53,6 +55,25 @@ export async function* turn(userId: string, text: string): AsyncGenerator<Stream
   const kept = [...messages, { from: "user", blocks: [{ type: "text", text }] }, { from: "genie", blocks: said }].slice(-PAST_SHOWN);
   await (await db()).query("UPDATE chats SET messages = $2::jsonb, memory = $3::jsonb WHERE user_id = $1", [userId, JSON.stringify(kept), JSON.stringify(next)]);
   yield { type: "state", cart: await shop.viewCart(userId), order: await shop.latestOrder(userId) };
+}
+
+/**
+ * Who answers. A yes or no to an order review, and any attempt to switch off the diet or allergies, is handled
+ * by code alone. Everything else goes to the model. With no key, or when the model fails, the rules below answer.
+ */
+async function* answer(userId: string, text: string, history: Message[], memory: Memory, next: Memory, meter: Meter): AsyncGenerator<Block> {
+  const kind = parse(text).kind;
+  // "Yes, place it" with no fresh review gets a new review, never an order.
+  const settled = kind === "loosen" || (!!memory.confirmationId && (kind === "yes" || kind === "no")) || (kind === "yes" && /\b(place|confirm|order)\b/i.test(text));
+  if (settled || !llmConfig()) return yield* reply(userId, text, memory, next);
+  try {
+    yield* agentTurn(userId, text, history, meter, (id) => (next.confirmationId = id));
+  } catch (e) {
+    if (!(e instanceof LlmError)) throw e;
+    console.error("Answering without the model:", e.message);
+    meter.fallback = e.message;
+    yield* reply(userId, text, memory, next);
+  }
 }
 
 const say = (text: string): Block => ({ type: "text", text });

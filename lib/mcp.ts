@@ -88,6 +88,29 @@ If nothing matches exactly, say so before offering something else.`;
 
 const id = z.string().min(1).max(100);
 
+type SearchArgs = {
+  query?: string; cuisine?: string; veg_only?: boolean; max_price?: number; min_rating?: number; max_eta_minutes?: number;
+  min_spice?: number; max_spice?: number; exclude_allergens?: string[];
+};
+
+/** Turns search arguments into the same Query the website's sliders use. */
+export function toQuery(a: SearchArgs, city: string) {
+  const said = a.query ? parse(a.query) : null;
+  const q: Query = {
+    ...said?.query, qty: undefined,
+    ...(a.cuisine && { cuisine: a.cuisine }), ...(a.veg_only && { diet: said?.query.diet ?? "veg" }),
+    ...(a.max_price !== undefined && { maxPrice: a.max_price }), ...(a.max_eta_minutes !== undefined && { maxEta: a.max_eta_minutes }),
+    ...(a.min_spice !== undefined && { minSpice: a.min_spice }), ...(a.max_spice !== undefined && { maxSpice: a.max_spice }),
+    ...(a.min_rating !== undefined && { minRating: a.min_rating }),
+    avoid: [...(said?.query.avoid ?? []), ...(a.exclude_allergens ?? []).map((x) => x.toLowerCase())],
+  };
+  q.label ??= q.cuisine;
+  const named = said?.restaurantName;
+  const place = named ? [...restaurantById.values()].find((r) => r.city === city && r.name.toLowerCase() === named) : undefined;
+  if (place) q.restaurantId = place.id;
+  return { q, said, place };
+}
+
 // ---------- The server: a fresh one per request, tied to one user ----------
 
 export function buildServer(userId: string): McpServer {
@@ -117,19 +140,8 @@ export function buildServer(userId: string): McpServer {
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, (a) => attempt(async () => {
     const profile = await getProfile(userId);
-    const said = a.query ? parse(a.query) : null;
-    const q: Query = {
-      ...said?.query, qty: undefined,
-      ...(a.cuisine && { cuisine: a.cuisine }), ...(a.veg_only && { diet: said?.query.diet ?? "veg" }),
-      ...(a.max_price !== undefined && { maxPrice: a.max_price }), ...(a.max_eta_minutes !== undefined && { maxEta: a.max_eta_minutes }),
-      ...(a.min_spice !== undefined && { minSpice: a.min_spice }), ...(a.max_spice !== undefined && { maxSpice: a.max_spice }),
-      ...(a.min_rating !== undefined && { minRating: a.min_rating }),
-      avoid: [...(said?.query.avoid ?? []), ...(a.exclude_allergens ?? []).map((x) => x.toLowerCase())],
-    };
-    q.label ??= q.cuisine;
+    const { q, said, place } = toQuery(a, profile.city);
     const named = said?.restaurantName;
-    const place = named ? [...restaurantById.values()].find((r) => r.city === profile.city && r.name.toLowerCase() === named) : undefined;
-    if (place) q.restaurantId = place.id;
     const found = search(profile, q, 60);
     const unknown = named && !place ? `There is no restaurant called "${named}" in ${profile.city}.`
       : said?.unknown.length ? `Nothing on Twiggy matches "${said.unknown.join(" ")}".` : null;

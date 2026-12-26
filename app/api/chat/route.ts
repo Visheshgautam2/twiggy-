@@ -3,6 +3,8 @@ import { AppError } from "@/lib/errors";
 import { forgetChat, turn } from "@/lib/genie";
 import { body, route } from "@/lib/http";
 
+export const maxDuration = 60;
+
 /** Streams Genie's reply as one JSON object per line. */
 export const POST = route(async (req: Request) => {
   const user = await requireUser();
