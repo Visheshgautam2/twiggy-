@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/auth";
 import { AppError } from "@/lib/errors";
 import { forgetChat, turn } from "@/lib/genie";
 import { body, route } from "@/lib/http";
+import { enforceLimit } from "@/lib/limits";
 
 export const maxDuration = 60;
 
@@ -11,6 +12,7 @@ export const POST = route(async (req: Request) => {
   const text = String((await body(req)).text ?? "").trim();
   if (!text) throw new AppError("Type a message first.");
   if (text.length > 500) throw new AppError("Keep messages under 500 characters.");
+  await enforceLimit(`chat:${user}`, 30, 60, "That was a lot of messages at once. Wait a minute and carry on.");
   const events = turn(user, text);
   const stream = new ReadableStream({
     async start(out) {

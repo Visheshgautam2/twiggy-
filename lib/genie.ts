@@ -4,6 +4,7 @@ import { CUISINES, dishById, restaurants, restaurantById } from "./catalog";
 import { getProfile } from "./auth";
 import { db } from "./db";
 import { AppError } from "./errors";
+import { withinLimit } from "./limits";
 import { llmConfig, LlmError } from "./llm";
 import { parse, type Request } from "./parse";
 import { fit, search, toCard } from "./search";
@@ -19,6 +20,8 @@ type Memory = {
 };
 
 const PAST_SHOWN = 60;
+/** One person cannot use up the shared model quota. Past this, the rules answer. */
+const MODEL_TURNS_PER_HOUR = 60;
 
 export async function loadChat(userId: string): Promise<{ messages: Message[]; memory: Memory }> {
   const { rows } = await (await db()).query<{ messages: Message[]; memory: Memory }>(
@@ -66,6 +69,7 @@ async function* answer(userId: string, text: string, history: Message[], memory:
   // "Yes, place it" with no fresh review gets a new review, never an order.
   const settled = kind === "loosen" || (!!memory.confirmationId && (kind === "yes" || kind === "no")) || (kind === "yes" && /\b(place|confirm|order)\b/i.test(text));
   if (settled || !llmConfig()) return yield* reply(userId, text, memory, next);
+  if (!(await withinLimit(`model:${userId}`, MODEL_TURNS_PER_HOUR, 3600))) return yield* reply(userId, text, memory, next);
   try {
     yield* agentTurn(userId, text, history, meter, (id) => (next.confirmationId = id));
   } catch (e) {

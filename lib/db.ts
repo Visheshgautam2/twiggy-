@@ -35,6 +35,8 @@ CREATE TABLE IF NOT EXISTS order_items (
 CREATE TABLE IF NOT EXISTS chats (
   user_id text PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   messages jsonb NOT NULL DEFAULT '[]', memory jsonb NOT NULL DEFAULT '{}');
+CREATE TABLE IF NOT EXISTS limits (
+  key text PRIMARY KEY, uses int NOT NULL, resets_at timestamptz NOT NULL);
 CREATE INDEX IF NOT EXISTS orders_by_user ON orders (user_id, placed_at DESC);
 `;
 
