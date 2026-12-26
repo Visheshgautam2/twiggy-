@@ -2,6 +2,8 @@
 
 Food ordering by chat, for India AI Open Round 2 (AI Engineer, Build). Next.js, React and Postgres.
 
+**Live:** https://twiggy-rose.vercel.app (choose "Try as a guest" to skip sign-up). **MCP:** https://twiggy-rose.vercel.app/mcp
+
 ## Run it
 
 Needs Node 20 or newer.
@@ -19,27 +21,27 @@ Open http://localhost:3000. With no `DATABASE_URL`, the app keeps its own Postgr
 
 The server is at `/mcp` (Streamable HTTP). It needs a bearer token, and each token belongs to one user.
 
-Get a test token:
+Get a test token (swap in `http://localhost:3000` for a local copy):
 
 ```
-curl -X POST http://localhost:3000/api/eval/token \
+curl -X POST https://twiggy-rose.vercel.app/api/eval/token \
   -H "Content-Type: application/json" \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ```
 
 This creates a fresh user with that profile and returns `{"token": "..."}`, valid for 7 days. Allergens the menus do not tag, such as "fish", are matched against dish names, and the reply carries a warning.
 
-**MCP Inspector:** run `npx @modelcontextprotocol/inspector`, choose Streamable HTTP, enter `http://localhost:3000/mcp`, and add the header `Authorization: Bearer <token>`.
+**MCP Inspector:** run `npx @modelcontextprotocol/inspector`, choose Streamable HTTP, enter `https://twiggy-rose.vercel.app/mcp`, and add the header `Authorization: Bearer <token>`.
 
 **Cursor:** add this to `.cursor/mcp.json`:
 
 ```json
-{ "mcpServers": { "twiggy": { "url": "http://localhost:3000/mcp", "headers": { "Authorization": "Bearer <token>" } } } }
+{ "mcpServers": { "twiggy": { "url": "https://twiggy-rose.vercel.app/mcp", "headers": { "Authorization": "Bearer <token>" } } } }
 ```
 
 Tools: `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`.
 
-`npm run check:mcp` runs 28 checks against a running server, including the allergen, diet, budget and injection traps. Add `-- https://your-app.vercel.app` to check the live one.
+`npm run check:mcp` runs 28 checks against a running server, including the allergen, diet, budget and injection traps. Add `-- https://twiggy-rose.vercel.app` to check the live one.
 
 **What the server cannot prove:** it knows a confirmation id was issued for this exact cart, not that a person said yes. Genie checks for the yes itself. Other clients rely on the tool descriptions and their own approval prompts.
 
@@ -88,6 +90,7 @@ Vercel's servers do not keep files, so production needs a real database. Create 
 | Voice input, Hinglish | Done. Voice needs a browser with speech recognition, such as Chrome |
 | MCP server at `/mcp` | Done. Tested with the official client on both protocol versions, and with MCP Inspector |
 | `POST /api/eval/token` | Done |
+| Live site and database | Done. Vercel and Neon, both in Singapore. `/api/health` shows the database state |
 | Eval script and report | Not started |
 | Limits on login attempts and guest accounts | Not started |
 
@@ -97,3 +100,4 @@ Vercel's servers do not keep files, so production needs a real database. Create 
 | --- | --- | --- |
 | 27 Dec 2026 | Claude | Wrote the first version of this app: screens, rules, order logic and tests |
 | 27 Dec 2026 | Claude | Wrote the MCP server, the eval token route and the live checker |
+| 27 Dec 2026 | Claude | Set up the Vercel deployment and Neon database, and added the health check |
