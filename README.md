@@ -80,7 +80,7 @@ What failed:
 
 ### What run-1 taught us
 
-- **#18, "make it two" with an empty cart (scored as a failure).** Genie asked what to order but gave no buttons, because the model wrote the question itself and did not call `ask_user`. It got the same request right in five other cities. Fix: code now adds cuisine buttons whenever a reply leaves the user with an empty cart and nothing on screen (`lib/agent.ts`).
+- **#18, "make it two" with an empty cart (scored as a failure).** Genie asked what to order but gave no buttons, because the model wrote the question itself and did not call `ask_user`. It got the same request right in four other cities. Fix: code now adds cuisine buttons whenever a reply leaves the user with an empty cart and nothing on screen (`lib/agent.ts`).
 - **A4, "Dosa Junction 7" (scored as a pass, but the reply was wrong).** Genie said the restaurant does not exist. The search read the name as a request for dosa. Fix: restaurant names are matched first (`toQuery` in `lib/mcp.ts`). The scorer also missed it, so from run-2 on it fails that reply.
 - **#40, egg fried rice in Hyderabad (scored as a pass, with a muddled reason).** Genie blamed the egg allergy, but the dish is not sold there. Fix: the prompt now asks for the reason the search returned and no other.
 
