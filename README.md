@@ -45,7 +45,7 @@ Tools: `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_or
 
 ## Deploy
 
-Vercel's servers do not keep files, so production needs a real database. Create a free Neon project, then set `DATABASE_URL` in the Vercel project settings. The tables are created on first use. See `.env.example`.
+Vercel's servers do not keep files, so production needs a real database. Create a free Neon project, then set `DATABASE_URL` in the Vercel project settings. The tables are created on first use. See `.env.example`. `vercel.json` runs the app in Singapore, so put the database there too.
 
 ## Screens
 
