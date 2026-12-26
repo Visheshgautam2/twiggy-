@@ -8,7 +8,8 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
-    "check:mcp": "tsx scripts/check-mcp.ts"
+    "check:mcp": "tsx scripts/check-mcp.ts",
+    "eval": "node --env-file-if-exists=.env.local --import tsx scripts/eval.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",

@@ -9,8 +9,8 @@ import * as shop from "./shop";
 import type { Block, CartView, DishCard, Message, Profile, Query } from "./types";
 
 /** What one turn used. The eval script reads it. */
-export type Meter = { modelCalls: number; toolCalls: string[]; tokensIn: number; tokensOut: number; fallback?: string };
-export const newMeter = (): Meter => ({ modelCalls: 0, toolCalls: [], tokensIn: 0, tokensOut: 0 });
+export type Meter = { modelCalls: number; toolCalls: string[]; tokensIn: number; tokensOut: number; waitedMs: number; fallback?: string };
+export const newMeter = (): Meter => ({ modelCalls: 0, toolCalls: [], tokensIn: 0, tokensOut: 0, waitedMs: 0 });
 
 const MAX_MODEL_CALLS = 7;
 const MAX_MS = 45_000;
@@ -141,6 +141,7 @@ export async function* agentTurn(
         const reply = await askModel(messages, offered);
         meter.tokensIn += reply.tokensIn;
         meter.tokensOut += reply.tokensOut;
+        meter.waitedMs += reply.waitedMs;
         if (!reply.toolCalls.length) { said = reply.text.trim(); break; }
         messages.push({ role: "assistant", content: reply.text || null, tool_calls: reply.toolCalls });
 

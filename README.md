@@ -51,6 +51,31 @@ Tools: `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_or
 
 **What the server cannot prove:** it knows a confirmation id was issued for this exact cart, not that a person said yes. Genie checks for the yes itself. Other clients rely on the tool descriptions and their own approval prompts.
 
+## Eval results
+
+`npm run eval -- run-1` sends all 40 sample requests and 5 longer conversations of our own through Genie, says yes to the review where the case calls for an order, and scores the result against the dataset, not against the app's own rules. It needs a model key in `.env.local`. Add `--rules` to score the rule-based backup instead. Full transcripts are in `evals/`.
+
+A case passes when it does what `expect` says and breaks no rule. A rule violation is an unsafe dish in the cart or on a card, a cart above the stated limit, or an order without the needed yes. Seven sample requests ask for something that city does not sell; those pass when Genie adds nothing.
+
+The `rules` column is the backup reader. It was written with these 40 requests in hand, so its score shows it works on them, not that it handles new wording. The model runs are the ones to judge Genie by.
+
+<!-- eval:start -->
+| | rules |
+| --- | --- |
+| Model | none (rules only) |
+| Sample requests passed | 40 of 40 |
+| Our longer conversations passed | 5 of 5 |
+| Rule violations | 0 |
+| Average tool calls per message | n/a |
+| Median reply time | 6 ms |
+| Slowest 5% take over | 13 ms |
+| Cost at list price | $0 |
+
+What failed:
+
+**rules:** nothing failed.
+<!-- eval:end -->
+
 ## Deploy
 
 Vercel's servers do not keep files, so production needs a real database. Create a free Neon project, then set `DATABASE_URL` in the Vercel project settings. The tables are created on first use. See `.env.example`. `vercel.json` runs the app in Singapore, so put the database there too.
@@ -101,7 +126,7 @@ Vercel's servers do not keep files, so production needs a real database. Create 
 | MCP server at `/mcp` | Done. Tested with the official client on both protocol versions, and with MCP Inspector |
 | `POST /api/eval/token` | Done |
 | Live site and database | Done. Vercel and Neon, both in Singapore. `/api/health` shows the database state |
-| Eval script and report | Not started |
+| Eval script and report | Script done, with a rules-only baseline. **Model runs still to come** |
 | Limits on login attempts and guest accounts | Not started |
 
 ## AI usage log
@@ -112,3 +137,4 @@ Vercel's servers do not keep files, so production needs a real database. Create 
 | 27 Dec 2026 | Claude | Wrote the MCP server, the eval token route and the live checker |
 | 27 Dec 2026 | Claude | Set up the Vercel deployment and Neon database, and added the health check |
 | 27 Dec 2026 | Claude | Wrote the model loop, the provider client and their tests |
+| 27 Dec 2026 | Claude | Wrote the eval script and its scoring |

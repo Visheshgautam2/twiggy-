@@ -8,7 +8,7 @@ export type LlmMessage =
   | { role: "assistant"; content: string | null; tool_calls?: ToolCall[] }
   | { role: "tool"; tool_call_id: string; content: string };
 export type LlmTool = { type: "function"; function: { name: string; description?: string; parameters: unknown } };
-export type LlmReply = { text: string; toolCalls: ToolCall[]; tokensIn: number; tokensOut: number };
+export type LlmReply = { text: string; toolCalls: ToolCall[]; tokensIn: number; tokensOut: number; /** Time lost to busy replies and waiting to retry. */ waitedMs: number };
 
 export class LlmError extends Error {}
 
@@ -36,8 +36,10 @@ export async function askModel(messages: LlmMessage[], tools: LlmTool[]): Promis
   if (!c) throw new LlmError("No model key is set.");
   const retries = Number(process.env.LLM_RETRIES ?? 1);
   let problem = "";
+  const began = Date.now();
   for (let attempt = 0; attempt <= retries; attempt++) {
     if (attempt) await pause(Math.min(1500 * 2 ** (attempt - 1), 30_000));
+    const waitedMs = Date.now() - began;
     let res: Response;
     try {
       res = await fetch(c.url, {
@@ -67,6 +69,7 @@ export async function askModel(messages: LlmMessage[], tools: LlmTool[]): Promis
       toolCalls: m.tool_calls ?? [],
       tokensIn: data.usage?.prompt_tokens ?? 0,
       tokensOut: Math.max(data.usage?.completion_tokens ?? 0, (data.usage?.total_tokens ?? 0) - (data.usage?.prompt_tokens ?? 0)),
+      waitedMs,
     };
   }
   throw new LlmError(problem);
