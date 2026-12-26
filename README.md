@@ -4,6 +4,10 @@ Food ordering by chat, for India AI Open Round 2 (AI Engineer, Build). Next.js, 
 
 **Live:** https://twiggy-rose.vercel.app (choose "Try as a guest" to skip sign-up). **MCP:** https://twiggy-rose.vercel.app/mcp
 
+**Test logins:** `veg@twiggy.test` (vegetarian, no peanuts, Bengaluru) and `nonveg@twiggy.test` (non-vegetarian, no shellfish, Mumbai). The password for both is `genie-demo-2026`. They are shared by everyone who reads this, so use a guest visit for a clean cart.
+
+How it is built and why: [ARCHITECTURE.md](ARCHITECTURE.md)
+
 ## Run it
 
 Needs Node 20 or newer.
@@ -120,6 +124,7 @@ Vercel's servers do not keep files, so production needs a real database. Create 
 | `lib/agent.ts` | The model loop. It reaches the shop only through the MCP server |
 | `lib/llm.ts` | Calls Gemini, Groq or OpenRouter |
 | `lib/mcp.ts` | The eight MCP tools, built on the same rules and order logic |
+| `lib/limits.ts` | Counters that stop password guessing and quota abuse |
 | `lib/catalog.ts` | Loads the menu and drops the restaurant descriptions, some of which contain prompt injections |
 
 ## Choices worth knowing
@@ -146,7 +151,7 @@ Vercel's servers do not keep files, so production needs a real database. Create 
 | `POST /api/eval/token` | Done |
 | Live site and database | Done. Vercel and Neon, both in Singapore. `/api/health` shows the database state |
 | Eval script and report | Done. Two model runs, with what failed and what changed |
-| Limits on login attempts and guest accounts | Not started |
+| Limits on logins, sign-ups, guests, chat and model use | Done |
 
 ## AI usage log
 
@@ -156,4 +161,6 @@ Vercel's servers do not keep files, so production needs a real database. Create 
 | 27 Dec 2026 | Claude | Wrote the MCP server, the eval token route and the live checker |
 | 27 Dec 2026 | Claude | Set up the Vercel deployment and Neon database, and added the health check |
 | 27 Dec 2026 | Claude | Wrote the model loop, the provider client and their tests |
-| 27 Dec 2026 | Claude | Wrote the eval script and its scoring |
+| 27 Dec 2026 | Claude | Wrote the eval script and its scoring, and the fixes after each run |
+| 27 Dec 2026 | Claude | Wrote the limits, the reviewer logins and ARCHITECTURE.md |
+| 27 Dec 2026 | Gemini 3.5 Flash-Lite | Runs inside the app as Genie's model |
