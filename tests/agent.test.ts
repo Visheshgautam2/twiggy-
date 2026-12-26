@@ -151,3 +151,11 @@ test("a restaurant is found by its name, even when the name contains a dish", as
   const dishes = JSON.parse(seen[1].messages.at(-1).content).restaurants[0].dishes;
   assert.ok(dishes.length && dishes.every((d: any) => d.name.startsWith("Gulab Jamun")));
 });
+
+test("a garbled reply is replaced with a plain one", async () => {
+  const id = await user();
+  script = [{ call: [["add_to_cart", { dish_id: "D0001" }]] }, { say: "_v1_prompt_end_check" }];
+  assert.match((await ask(id, "mysore masala dosa")).text, /^1 × Mysore Masala Dosa from Chaat Hub 1 is in your tiffin\.$/);
+  script = [{ say: "It is **quite** spicy, 4 out of 5." }];
+  assert.equal((await ask(id, "is it spicy?")).text, "It is quite spicy, 4 out of 5.");
+});

@@ -37,6 +37,7 @@ How to work
 - If it holds no clue at all, such as "something nice" or "I'm hungry", call ask_user once. Offer cuisines from the list below.
 - Turn limits into search arguments. "Spicy" is min_spice 3, "mild" is max_spice 1. "Light" is the Healthy cuisine. Put the dish or restaurant name in query.
 - A price limit covers the whole order: for 2 people under 600, search with max_price 300. "For two" means quantity 2.
+- Limits the user gave earlier in this chat (price, time, spice, things to avoid) still apply to later changes and swaps, unless they replace them.
 - Several dishes must come from one restaurant. Use get_menu to check that it has them all.
 - To change quantity, use add_to_cart with mode "set". To swap a dish, set the old one to 0, then add the new one.
 - Do not empty a cart from another restaurant to add something new unless the user asked to start over. Show what you found and let them choose.
@@ -206,8 +207,10 @@ export async function* agentTurn(
       yield { type: "text", text: question.text };
       if (question.options.length) yield { type: "choices", options: question.options.map((o) => ({ label: o, say: o })) };
     } else {
-      yield { type: "text", text: plain(said) };
       const inCart = added && cart.lines.some((l) => l.id === added) ? added : undefined;
+      const line = cart.lines.find((l) => l.id === inCart);
+      const instead = line ? `${line.qty} × ${line.name} from ${line.restaurant} is in your tiffin.` : cards.length ? "Here is what I found." : "Sorry, I lost my words there. Could you say that again?";
+      yield { type: "text", text: readable(said) ? plain(said) : instead };
       const changed = cart.version !== before.version;
       if (query && cards.length && (inCart || !changed)) {
         const shown = inCart ? [toCard(dishById.get(inCart)!), ...cards.filter((c) => c.id !== inCart)] : cards;
@@ -241,6 +244,9 @@ function readArgs(call: ToolCall): Record<string, any> | null {
     return null;
   }
 }
+
+/** The model once replied with a bare "_v1_prompt_end_check". A reply needs words, and no code-like names. */
+const readable = (s: string) => /\p{L}{2,}/u.test(s) && !/\b\w*_\w+/.test(s.replace(/__/g, ""));
 
 /** The chat shows plain text, so drop stray markdown and dish ids. */
 const plain = (s: string) => s.replace(/\*\*|__|`/g, "").replace(/\s*\(?\bD\d{4}\b\)?/g, "").replace(/^\s*[-*]\s+/gm, "").trim() || "Done.";

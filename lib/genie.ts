@@ -104,6 +104,7 @@ async function* reply(userId: string, text: string, memory: Memory, next: Memory
         yield say(`This order comes to ${rupees(placed.confirmAgain.total)}, which is above ₹2,000. Please confirm once more.`);
         return yield { type: "preview", preview: placed.confirmAgain };
       }
+      next.lastQuery = undefined;
       yield step(`Placed the order with ${placed.order.restaurant}`);
       yield say(`Done. ${placed.order.restaurant} has your order. You can cancel until the kitchen starts cooking.`);
       return yield { type: "order", orderId: placed.order.id };
@@ -293,7 +294,9 @@ async function* edit(userId: string, profile: Profile, req: Request, memory: Mem
   }
 
   // Swap: same cuisine unless a new dish was named, and compared with the dish being replaced.
-  const q: Query = { ...req.query };
+  // Limits from the last search still hold unless this message replaces them.
+  const { maxPrice, maxEta, avoid, diet } = memory.lastQuery ?? {};
+  const q: Query = { maxPrice, maxEta, avoid, diet, ...req.query };
   if (!q.dishes && !q.cuisine) q.cuisine = line.cuisine;
   if (req.compare === "milder") { q.maxSpice = line.spice - 1; q.minSpice = undefined; }
   if (req.compare === "hotter") q.minSpice = line.spice + 1;

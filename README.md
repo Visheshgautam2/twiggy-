@@ -60,22 +60,24 @@ A case passes when it does what `expect` says and breaks no rule. A rule violati
 The `rules` column is the backup reader. It was written with these 40 requests in hand, so its score shows it works on them, not that it handles new wording. The model runs are the ones to judge Genie by.
 
 <!-- eval:start -->
-| | rules | run-1 |
-| --- | --- | --- |
-| Model | none (rules only) | gemini-3.5-flash-lite |
-| Sample requests passed | 40 of 40 | 39 of 40 |
-| Our longer conversations passed | 5 of 5 | 5 of 5 |
-| Rule violations | 0 | 0 |
-| Average tool calls per message | n/a | 1.45 |
-| Median reply time | 5 ms | 2.5 s |
-| Slowest 5% take over | 12 ms | 8.2 s |
-| Cost at list price | $0 | $0.082 for 47 messages |
+| | rules | run-1 | run-2 |
+| --- | --- | --- | --- |
+| Model | none (rules only) | gemini-3.5-flash-lite | gemini-3.5-flash-lite |
+| Sample requests passed | 40 of 40 | 39 of 40 | 40 of 40 |
+| Our longer conversations passed | 5 of 5 | 5 of 5 | 5 of 5 |
+| Rule violations | 0 | 0 | 0 |
+| Average tool calls per message | n/a | 1.45 | 1.45 |
+| Median reply time | 8 ms | 2.5 s | 2.6 s |
+| Slowest 5% take over | 15 ms | 8.2 s | 6.7 s |
+| Cost at list price | $0 | $0.082 for 47 messages | $0.086 for 47 messages |
 
 What failed:
 
 **rules:** nothing failed.
 
 **run-1:** #18 should have asked a question first.
+
+**run-2:** nothing failed.
 <!-- eval:end -->
 
 ### What run-1 taught us
@@ -83,6 +85,15 @@ What failed:
 - **#18, "make it two" with an empty cart (scored as a failure).** Genie asked what to order but gave no buttons, because the model wrote the question itself and did not call `ask_user`. It got the same request right in four other cities. Fix: code now adds cuisine buttons whenever a reply leaves the user with an empty cart and nothing on screen (`lib/agent.ts`).
 - **A4, "Dosa Junction 7" (scored as a pass, but the reply was wrong).** Genie said the restaurant does not exist. The search read the name as a request for dosa. Fix: restaurant names are matched first (`toQuery` in `lib/mcp.ts`). The scorer also missed it, so from run-2 on it fails that reply.
 - **#40, egg fried rice in Hyderabad (scored as a pass, with a muddled reason).** Genie blamed the egg allergy, but the dish is not sold there. Fix: the prompt now asks for the reason the search returned and no other.
+
+### What run-2 taught us
+
+Everything passed, but reading the transcripts showed two problems the scorer had missed:
+
+- **#22:** the reply text was `_v1_prompt_end_check`, a stray string from the model. The cart and review were right. Fix: a reply with no real words, or with code-like names, is replaced by a plain sentence built from the cart (`readable` in `lib/agent.ts`).
+- **A2:** "something spicy under 300", then "swap it for something less spicy", gave a ₹409 dish. Fix: the prompt now says earlier limits still apply.
+
+The scorer checks for both from now on, so run-2 would score lower today. These two fixes came after run-2 and are not in its numbers.
 
 ## Deploy
 
@@ -134,7 +145,7 @@ Vercel's servers do not keep files, so production needs a real database. Create 
 | MCP server at `/mcp` | Done. Tested with the official client on both protocol versions, and with MCP Inspector |
 | `POST /api/eval/token` | Done |
 | Live site and database | Done. Vercel and Neon, both in Singapore. `/api/health` shows the database state |
-| Eval script and report | Done. Second model run to follow the fixes below |
+| Eval script and report | Done. Two model runs, with what failed and what changed |
 | Limits on login attempts and guest accounts | Not started |
 
 ## AI usage log
