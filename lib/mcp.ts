@@ -95,7 +95,11 @@ type SearchArgs = {
 
 /** Turns search arguments into the same Query the website's sliders use. */
 export function toQuery(a: SearchArgs, city: string) {
-  const said = a.query ? parse(a.query) : null;
+  // A restaurant named in the query is found first, so "Dosa Junction 7" is not read as a search for dosa.
+  const plain = (a.query ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const byName = [...restaurantById.values()].find((r) => r.city === city && ` ${plain} `.includes(` ${r.name.toLowerCase()} `));
+  const rest = byName ? plain.replace(byName.name.toLowerCase(), " ").replace(/\b(from|at|menu|restaurant)\b/g, " ").trim() : a.query;
+  const said = rest ? parse(rest) : null;
   const q: Query = {
     ...said?.query, qty: undefined,
     ...(a.cuisine && { cuisine: a.cuisine }), ...(a.veg_only && { diet: said?.query.diet ?? "veg" }),
@@ -106,8 +110,11 @@ export function toQuery(a: SearchArgs, city: string) {
   };
   q.label ??= q.cuisine;
   const named = said?.restaurantName;
-  const place = named ? [...restaurantById.values()].find((r) => r.city === city && r.name.toLowerCase() === named) : undefined;
-  if (place) q.restaurantId = place.id;
+  const place = byName ?? (named ? [...restaurantById.values()].find((r) => r.city === city && r.name.toLowerCase() === named) : undefined);
+  if (place) {
+    q.restaurantId = place.id;
+    q.label = q.label ? `${q.label} from ${place.name}` : `food from ${place.name}`;
+  }
   return { q, said, place };
 }
 

@@ -131,3 +131,23 @@ test("the reply language follows the latest message", async () => {
   assert.match(seen[0].messages[0].content, /reply in English only/);
   assert.match(seen[1].messages[0].content, /reply in Hinglish/);
 });
+
+test("an empty-cart reply always comes with something to tap", async () => {
+  const id = await user();
+  script = [{ call: [["view_cart", {}]] }, { say: "Your cart is empty, so tell me what you want two of." }];
+  const r = await ask(id, "make it two");
+  assert.ok(r.events.some((e) => e.type === "choices" && e.options.length > 1));
+});
+
+test("a restaurant is found by its name, even when the name contains a dish", async () => {
+  const id = await user("nonveg", []);
+  script = [{ call: [["search_restaurants", { query: "Dosa Junction 7" }]] }, { say: "Found it." }];
+  await ask(id, "what does Dosa Junction 7 have?");
+  const result = JSON.parse(seen[1].messages.at(-1).content);
+  assert.deepEqual(result.restaurants.map((x: any) => x.restaurant_id), ["R007"]);
+  script = [{ call: [["search_restaurants", { query: "gulab jamun from dosa junction 7" }]] }, { say: "Found it." }];
+  seen = [];
+  await ask(id, "gulab jamun from Dosa Junction 7");
+  const dishes = JSON.parse(seen[1].messages.at(-1).content).restaurants[0].dishes;
+  assert.ok(dishes.length && dishes.every((d: any) => d.name.startsWith("Gulab Jamun")));
+});
