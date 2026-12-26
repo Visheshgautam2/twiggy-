@@ -122,3 +122,12 @@ test("a model that never stops is cut off", async () => {
   assert.equal(r.meter.modelCalls, 7);
   assert.ok(r.meter.fallback);
 });
+
+test("the reply language follows the latest message", async () => {
+  const id = await user();
+  script = [{ say: "Ok." }, { say: "Ok." }];
+  await ask(id, "what is quick near me");
+  await ask(id, "kuch teekha chahiye");
+  assert.match(seen[0].messages[0].content, /reply in English only/);
+  assert.match(seen[1].messages[0].content, /reply in Hinglish/);
+});

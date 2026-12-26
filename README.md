@@ -95,7 +95,7 @@ Vercel's servers do not keep files, so production needs a real database. Create 
 | Search, cart, orders, simulator | Done |
 | Guardrails in code | Done |
 | Chat with previews and edits | Done |
-| Genie agent with a model, over the MCP tools | Built and tested with a scripted stand-in. **Not yet run with a real model** |
+| Genie agent with a model, over the MCP tools | Done. Runs live on Gemini, with the rules as a backup |
 | Live tracking (G3), "my usual" (G2) | Done |
 | Voice input, Hinglish | Done. Voice needs a browser with speech recognition, such as Chrome |
 | MCP server at `/mcp` | Done. Tested with the official client on both protocol versions, and with MCP Inspector |
